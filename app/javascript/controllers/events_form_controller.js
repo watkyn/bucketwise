@@ -401,10 +401,12 @@ export default class extends Controller {
     } else {
       select.disabled = false
       let i = 0
+      let defaultBucket
       const buckets = this.accountsValue[acctId]?.buckets || []
       buckets.forEach(bucket => {
         if (bucket.role !== "aside" || !options.skipAside) {
           select.options[i++] = new Option(bucket.name, bucket.id)
+          if (bucket.role === "default") defaultBucket = bucket
         }
       })
 
@@ -413,9 +415,8 @@ export default class extends Controller {
       }
       select.options[i++] = new Option("-- Add a new bucket --", "++")
 
-      if (!options.reset && selected) {
-        this.selectBucket(select, selected)
-      }
+      const bucketId = options.reset ? defaultBucket?.id : selected
+      if (bucketId) this.selectBucket(select, bucketId)
     }
   }
 

@@ -213,6 +213,34 @@ class EventsHelperTest < ActionView::TestCase
     end
   end
 
+  test "split transfer section keeps a single-bucket selector available for account changes" do
+    @subscription = subscriptions(:john)
+    @event = Event.new(subscription: @subscription, actor_name: "Split transfer", occurred_on: Date.current)
+    @event.role = "transfer"
+    savings_extra_bucket = accounts(:john_savings).buckets.build(name: "Emergency")
+    @event.line_items.build(role: "transfer_from",
+      account: accounts(:john_savings), bucket: buckets(:john_savings_general),
+      amount: -400)
+    @event.line_items.build(role: "transfer_from",
+      account: accounts(:john_savings), bucket: savings_extra_bucket,
+      amount: -600)
+    @event.line_items.build(role: "transfer_to",
+      account: accounts(:john_checking), bucket: buckets(:john_checking_general),
+      amount: 300)
+    @event.line_items.build(role: "transfer_to",
+      account: accounts(:john_checking), bucket: buckets(:john_checking_groceries),
+      amount: 700)
+    form = ActionView::Helpers::FormBuilder.new(:event, @event, self, {})
+
+    [:transfer_from, :transfer_to].each do |section|
+      fragment = Nokogiri::HTML.fragment(render_event_form_section(form, section))
+      assert fragment.at_css("div[id='#{section}.multiple_buckets']:not(.hidden)"),
+        "expected the existing split transfer rows to remain visible for #{section}"
+      assert fragment.at_css("p[id='#{section}.single_bucket'] select.bucket_for_#{section}"),
+        "expected a single-bucket selector to remain available for switching accounts in #{section}"
+    end
+  end
+
   test "split rows carry an icon-only target button for the remainder" do
     @subscription = subscriptions(:john)
 

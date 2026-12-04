@@ -235,8 +235,7 @@ module EventsHelper
   end
 
   def section_has_single_bucket?(section)
-    return false if @event && @event.line_items.for_role(section).length > 1
-    return true
+    !multi_bucket_visible?(section)
   end
 
   def multi_bucket_visible?(section)

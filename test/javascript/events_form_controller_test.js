@@ -351,6 +351,106 @@ test("changing a repayment row account repopulates that row buckets", () => {
   assert.deepEqual(calls, [[bucketSelect, "5", { reset: true, disabled: false, skipAside: true }]])
 })
 
+test("changing a split transfer account shows its default bucket", () => {
+  const originalDocument = globalThis.document
+  const originalOption = globalThis.Option
+  globalThis.Option = class Option {
+    constructor(text, value) {
+      this.text = text
+      this.value = value == null ? "" : String(value)
+    }
+  }
+
+  function hiddenSet(hidden = true) {
+    const values = new Set(hidden ? ["hidden"] : [])
+    return {
+      add(name) { values.add(name) },
+      remove(name) { values.delete(name) },
+      contains(name) { return values.has(name) }
+    }
+  }
+
+  let selectedValue = "old-bucket"
+  const initialOptions = [
+    ["Old bucket", "old-bucket"],
+    ["-- Add a new bucket --", "++"]
+  ].map(([text, value]) => new Option(text, value))
+  const options = new Proxy(initialOptions, {
+    get(target, prop) {
+      const value = target[prop]
+      return typeof value === "function" ? value.bind(target) : value
+    },
+    set(target, prop, value) {
+      if (typeof prop === "string" && /^\d+$/.test(prop)) {
+        const index = Number(prop)
+        if (value == null) {
+          target.splice(index, 1)
+          if (!target.some(option => option.value === selectedValue)) {
+            selectedValue = target[0]?.value ?? ""
+          }
+        } else {
+          target[index] = value
+          if (index === 0 && selectedValue === "") selectedValue = value.value
+        }
+        return true
+      }
+      target[prop] = value
+      return true
+    }
+  })
+  const bucketSelect = {
+    classList: { contains: () => false },
+    options,
+    get value() { return selectedValue },
+    set value(value) { selectedValue = value },
+    get selectedIndex() { return options.findIndex(option => option.value === selectedValue) },
+    set selectedIndex(index) { selectedValue = options[index]?.value ?? "" }
+  }
+  const multipleBuckets = { classList: hiddenSet(false) }
+  const singleBucket = { classList: hiddenSet() }
+  const accountSelect = { tagName: "SELECT", value: "9", dataset: { section: "transfer_from" } }
+  const controller = new controllerModule.default()
+  controller.accountsValue = {
+    "9": {
+      id: 9,
+      role: null,
+      buckets: [
+        { id: 91, name: "A Custom Bucket", role: null },
+        { id: 92, name: "General", role: "default" }
+      ]
+    }
+  }
+  controller.element = {
+    querySelectorAll(selector) {
+      return selector === "#transfer_from select.bucket_for_transfer_from" ? [bucketSelect] : []
+    }
+  }
+  globalThis.document = {
+    getElementById(id) {
+      switch (id) {
+        case "transfer_from": return {}
+        case "transfer_from.multiple_buckets": return multipleBuckets
+        case "transfer_from.line_items": return { innerHTML: "" }
+        case "transfer_from.single_bucket": return singleBucket
+        case "transfer_from.account": return { classList: hiddenSet() }
+        case "account_for_transfer_from": return accountSelect
+        default: return null
+      }
+    }
+  }
+
+  try {
+    controller.handleAccountChange({ currentTarget: accountSelect })
+
+    assert.equal(multipleBuckets.classList.contains("hidden"), true)
+    assert.equal(singleBucket.classList.contains("hidden"), false)
+    assert.equal(bucketSelect.value, "92", "the new account's default bucket should be selected")
+  } finally {
+    globalThis.document = originalDocument
+    globalThis.Option = originalOption
+  }
+})
+
 test("recalling a split repayment hides the section-level picker", () => {
   const originalDocument = globalThis.document
   function hiddenSet(hidden = true) {
