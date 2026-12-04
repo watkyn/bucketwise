@@ -38,6 +38,8 @@
 
 # Database backups pulled from the server (scripts/backup_db_from_server.rb).
 /backups/
+/*.sqlite3
+/*.sqlite3-*
 
 # Legacy (pre-port) ignores kept for safety.
 db/*.sqlite3
