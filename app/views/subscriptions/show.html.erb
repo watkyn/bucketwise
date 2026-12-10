@@ -2,7 +2,6 @@
      data-controller="events-form accounts-form"
      data-events-form-accounts-value="<%= accounts_with_buckets.to_json %>"
      data-events-form-tags-value="<%= subscription.tags.map(&:name).sort.to_json %>"
-     data-events-form-actors-value="<%= subscription.events.distinct.pluck(:actor_name).compact.to_json %>"
      data-events-form-return-to-value="<%= subscription_path(subscription) %>"
      data-events-form-default-actor-value="Bucket reallocation"
      data-events-form-default-date-value="<%= Date.today %>">

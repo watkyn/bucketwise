@@ -97,6 +97,46 @@ class EventsControllerTest < ActionDispatch::IntegrationTest
       subscription_path(subscriptions(:john))
   end
 
+  test "payee suggestions use the last save time and break ties alphabetically" do
+    subscription = subscriptions(:john)
+    tied_time = 2.days.ago
+    %w[Zebra Bravo alpha].each do |name|
+      subscription.actors.create!(name: name, sort_name: Actor.normalize_name(name), updated_at: tied_time)
+    end
+    subscriptions(:tim).actors.create!(name: "Other payee", sort_name: "OTHER PAYEE")
+
+    data = simple_event(:john_checking, :john_checking_household)
+    data[:actor_name] = "zebra"
+    data[:occurred_on] = 1.year.ago.to_date.to_s
+    post subscription_events_path(subscription), params: { event: data }, as: :turbo_stream
+    assert_response :ok
+    assert_operator subscription.actors.find_by!(name: "Zebra").updated_at, :>, tied_time
+
+    get new_subscription_event_path(subscription)
+    assert_response :ok
+    completer = css_select("input[name='event[actor_name]']").first.parent
+    suggestions = JSON.parse(completer["data-autocomplete-items-value"])
+    assert_equal %w[Zebra alpha Bravo], suggestions & %w[Zebra alpha Bravo]
+    refute_includes suggestions, "Other payee"
+  end
+
+  test "only the payee autocomplete opts out of browser history and hover highlighting" do
+    get new_subscription_event_path(subscriptions(:john))
+    assert_response :ok
+    assert_select "input[name='event[actor_name]'][autocomplete='off']"
+    assert_select "[data-autocomplete-keyboard-highlight-only-value='true']", count: 1 do
+      assert_select "input[name='event[actor_name]'][data-autocomplete-target='input']"
+    end
+    assert_select "[data-autocomplete-prefix-match-value='true']", count: 1 do
+      assert_select "input[name='event[actor_name]'][data-autocomplete-target='input']"
+    end
+    doc = Nokogiri::HTML(@response.body)
+    tags_input = doc.at_css("input[name='event[tags][list]']")
+    assert tags_input
+    assert_empty tags_input.ancestors("[data-autocomplete-prefix-match-value]"),
+      "expected prefix matching to stay scoped to the payee field"
+  end
+
   test "create via turbo_stream should load subscription and create event and render the create template" do
     assert_difference -> { subscriptions(:john).events.count }, 1 do
       post subscription_events_path(subscriptions(:john)),

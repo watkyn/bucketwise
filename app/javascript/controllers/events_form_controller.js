@@ -17,7 +17,6 @@ export default class extends Controller {
   static values = {
     accounts: Object,
     tags: Array,
-    actors: Array,
     returnTo: String,
     defaultActor: String,
     defaultDate: String,
@@ -789,17 +788,27 @@ export default class extends Controller {
   }
 
   refreshAutocompleteItems(event) {
-    const actorName = event.actor_name?.trim()
     const tagNames = (event.tagged_items || []).map(item => String(item.tag_id).replace(/^n:/, ""))
-
-    this.actorsValue = this.withSuggestions(this.actorsValue, actorName ? [actorName] : [])
     this.tagsValue = this.withSuggestions(this.tagsValue, tagNames)
 
     this.element.querySelectorAll('[data-controller~="autocomplete"]').forEach(completer => {
       const input = completer.querySelector('[data-autocomplete-target="input"]')
-      const items = input?.name === "event[actor_name]" ? this.actorsValue : this.tagsValue
-      completer.dataset.autocompleteItemsValue = JSON.stringify(items)
+      if (input?.name === "event[actor_name]") {
+        this.promotePayeeSuggestion(completer, event.actor_name?.trim())
+      } else {
+        completer.dataset.autocompleteItemsValue = JSON.stringify(this.tagsValue)
+      }
     })
+  }
+
+  promotePayeeSuggestion(completer, name) {
+    if (name) {
+      const suggestions = JSON.parse(completer.dataset.autocompleteItemsValue)
+      const normalizedName = name.toUpperCase()
+      const index = suggestions.findIndex(item => item.toUpperCase() === normalizedName)
+      const payee = index >= 0 ? suggestions.splice(index, 1)[0] : name
+      completer.dataset.autocompleteItemsValue = JSON.stringify([payee, ...suggestions])
+    }
   }
 
   withSuggestions(items, newItems) {

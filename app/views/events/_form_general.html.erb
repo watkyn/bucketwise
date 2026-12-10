@@ -30,8 +30,8 @@
       <strong>What</strong>
       was this transfer for?
     </span>
-    <div class="relative inline-block" data-controller="autocomplete" data-autocomplete-items-value="<%= subscription.actors.sort_by(&:sort_name).map(&:name).to_json %>">
-      <%= form.text_field :actor_name, size: 30, "data-events-form-target": "actorName", "data-autocomplete-target": "input", "data-action": "input->events-form#checkActorName input->autocomplete#search keydown->autocomplete#navigate" %>
+    <div class="relative inline-block" data-controller="autocomplete" data-autocomplete-keyboard-highlight-only-value="true" data-autocomplete-prefix-match-value="true" data-autocomplete-items-value="<%= subscription.actors.order(updated_at: :desc, sort_name: :asc).pluck(:name).to_json %>">
+      <%= form.text_field :actor_name, size: 30, autocomplete: "off", "data-events-form-target": "actorName", "data-autocomplete-target": "input", "data-action": "input->events-form#checkActorName input->autocomplete#search keydown->autocomplete#navigate" %>
       <ul class="hidden absolute left-0 top-full z-50 bg-white border border-gray-300 rounded shadow-lg max-h-64 overflow-auto w-full" data-autocomplete-target="list"></ul>
     </div>
     <% if form.object.new_record? %>

@@ -18,6 +18,28 @@ const controllerModule = await import(`data:text/javascript;base64,${Buffer.from
 const moneySource = await readFile(new URL("../../app/javascript/money.js", import.meta.url), "utf8")
 const { Money } = await import(`data:text/javascript;base64,${Buffer.from(moneySource).toString("base64")}`)
 
+test("saving a transaction promotes its payee without alphabetizing the other suggestions", () => {
+  function completer(name, items) {
+    return {
+      dataset: { autocompleteItemsValue: JSON.stringify(items) },
+      querySelector: () => ({ name })
+    }
+  }
+
+  const payees = completer("event[actor_name]", ["Zebra Market", "Market Square", "Alpha Market"])
+  const tags = completer("event[tags_list]", ["lunch"])
+  const controller = new controllerModule.default()
+  controller.tagsValue = ["lunch"]
+  controller.element = { querySelectorAll: () => [payees, tags] }
+
+  controller.refreshAutocompleteItems({ actor_name: "  alpha market  ", tagged_items: [{ tag_id: "n:dinner" }] })
+  assert.deepEqual(JSON.parse(payees.dataset.autocompleteItemsValue), ["Alpha Market", "Zebra Market", "Market Square"])
+  assert.deepEqual(JSON.parse(tags.dataset.autocompleteItemsValue), ["dinner", "lunch"])
+
+  controller.refreshAutocompleteItems({ actor_name: "New Market" })
+  assert.deepEqual(JSON.parse(payees.dataset.autocompleteItemsValue), ["New Market", "Alpha Market", "Zebra Market", "Market Square"])
+})
+
 function stimulusObjectValue(initial) {
   let stored = JSON.stringify(initial)
   return {
