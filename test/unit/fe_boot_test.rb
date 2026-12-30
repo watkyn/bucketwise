@@ -60,6 +60,15 @@ class FeBootTest < ActiveSupport::TestCase
                  "rehydrating split line items should restore their bucket and amount")
   end
 
+  test "saving an expense reopens a blank expense form" do
+    controller = Rails.root.join("app/javascript/controllers/events_form_controller.js").read
+
+    assert_match(/const wasExpense = this\.available\("payment_source"\)/, controller,
+                 "submit should remember whether the form was an expense")
+    assert_match(/this\.reset\(\)\s+if \(wasExpense\) this\.revealExpense\(\)/, controller,
+                 "a saved expense should reset and reopen the expense fields")
+  end
+
   private
 
   # Logs in through the real stack (renderer-rendered assigns don't reach the

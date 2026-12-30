@@ -754,6 +754,7 @@ export default class extends Controller {
     try {
       const data = this.serialize()
       const action = this.formTarget.action
+      const wasExpense = this.available("payment_source")
 
       fetch(action, {
         method: "POST",
@@ -777,6 +778,7 @@ export default class extends Controller {
         Turbo.renderStreamMessage(html)
         this.refreshAutocompleteItems(data.event)
         this.reset()
+        if (wasExpense) this.revealExpense()
         if (this.hasNewEventTarget) this.newEventTarget.classList.remove("hidden")
         if (this.hasSuccessNoticeTarget) this.successNoticeTarget.classList.remove("hidden")
       }).catch(err => {
