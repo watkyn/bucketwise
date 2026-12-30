@@ -25,6 +25,7 @@ class EventsController < ApplicationController
   end
 
   def edit
+    @return_to = return_to_path
   end
 
   def new
@@ -58,7 +59,7 @@ class EventsController < ApplicationController
   def update
     event.update!(event_params)
     respond_to do |format|
-      format.turbo_stream { redirect_to(params[:return_to] || subscription_path(subscription)) }
+      format.turbo_stream { redirect_to(return_to_path || subscription_path(subscription)) }
       format.json { render json: event.as_json(include: [:line_items, :tagged_items]) }
     end
   rescue ActiveRecord::RecordInvalid => error

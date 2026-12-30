@@ -34,6 +34,16 @@ class AccountsControllerTest < ActionDispatch::IntegrationTest
     assert_select ".navigation a[href=?]", account_buckets_path(account)
   end
 
+  test "show should link event edits back to the current page including query string" do
+    account = accounts(:john_checking)
+    event = events(:john_checking_starting_balance)
+
+    get account_path(account, page: 0)
+
+    assert_response :ok
+    assert_select "a[href=?]", edit_event_path(event, return_to: account_path(account, page: 0))
+  end
+
   test "show should expose a plain events-source location without extra JSON quotes" do
     account = accounts(:john_checking)
 

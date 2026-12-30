@@ -23,13 +23,6 @@ export default class extends Controller {
     }
   }
 
-  edit(event) {
-    event.preventDefault()
-    const url = event.currentTarget.dataset.url
-    const returnTo = window.location.pathname
-    window.location = url + "?return_to=" + encodeURIComponent(returnTo)
-  }
-
   delete(event) {
     event.preventDefault()
     if (!confirm("Do you wish to delete this transaction?")) return

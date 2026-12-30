@@ -97,6 +97,27 @@ class EventsControllerTest < ActionDispatch::IntegrationTest
       subscription_path(subscriptions(:john))
   end
 
+  test "edit should carry return_to through the form action" do
+    event = events(:john_lunch)
+    account = accounts(:john_checking)
+
+    get edit_event_path(event, return_to: account_path(account))
+
+    assert_response :ok
+    assert_select "div.transaction[data-events-form-return-to-value=?]", account_path(account)
+    assert_select "form#event_form[action=?]", event_path(event, return_to: account_path(account))
+  end
+
+  test "edit should ignore external return_to" do
+    event = events(:john_lunch)
+
+    get edit_event_path(event, return_to: "https://example.com/phish")
+
+    assert_response :ok
+    assert_select "div.transaction[data-events-form-return-to-value=?]", subscription_path(subscriptions(:john))
+    assert_select "form#event_form[action=?]", event_path(event)
+  end
+
   test "payee suggestions use the last save time and break ties alphabetically" do
     subscription = subscriptions(:john)
     tied_time = 2.days.ago
@@ -242,6 +263,27 @@ class EventsControllerTest < ActionDispatch::IntegrationTest
 
     assert_redirected_to subscription_url(subscriptions(:john))
     assert event.reload.actor_name.start_with?("Updated: ")
+  end
+
+  test "update via turbo_stream should redirect to return_to when given" do
+    event = events(:john_checking_starting_balance)
+    account = accounts(:john_checking)
+
+    put event_path(event, return_to: account_path(account)), params: {
+      event: { occurred_on: event.occurred_on.to_s, actor_name: "Updated: #{event.actor_name}" }
+    }, as: :turbo_stream
+
+    assert_redirected_to account_path(account)
+  end
+
+  test "update via turbo_stream should ignore external return_to" do
+    event = events(:john_checking_starting_balance)
+
+    put event_path(event, return_to: "https://example.com/phish"), params: {
+      event: { occurred_on: event.occurred_on.to_s, actor_name: "Updated: #{event.actor_name}" }
+    }, as: :turbo_stream
+
+    assert_redirected_to subscription_url(subscriptions(:john))
   end
 
   test "destroy via turbo_stream should load subscription and event, destroy event and render streams" do

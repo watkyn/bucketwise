@@ -34,6 +34,12 @@ class ApplicationController < ActionController::Base
     end
     helper_method :current_location
 
+    def return_to_path
+      path = params[:return_to]
+      path if path.is_a?(String) && path.match?(%r{\A/(?![/\\])})
+    end
+    helper_method :return_to_path
+
     def render_404
       respond_to do |format|
         format.html { render file: Rails.root.join("public/404.html"), status: :not_found, layout: false }

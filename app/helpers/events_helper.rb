@@ -116,7 +116,7 @@ module EventsHelper
     if @event.nil? || @event.new_record?
       subscription_events_path(subscription, :source => event_form_source)
     else
-      event_path(@event)
+      event_path(@event, :return_to => @return_to)
     end
   end
 

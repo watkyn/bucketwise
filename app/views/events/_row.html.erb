@@ -4,7 +4,7 @@
 
   <td>
     <div class="nubbin hidden absolute" id="<%= dom_id(event, :nubbin) %>">
-      <%= link_to "&#x270e;".html_safe, "#", "data-action": "click->event-row#edit", "data-url": edit_event_path(event) %>
+      <%= link_to "&#x270e;".html_safe, edit_event_path(event, :return_to => request.fullpath) %>
       <%= link_to "&#x2716;".html_safe, "#", "data-action": "click->event-row#delete", "data-url": event_path(event), "data-token": form_authenticity_token %>
       <%= link_to "&#x24d8;".html_safe, event_path(event), class: "zoom", "data-action": "click->event-row#expand", "data-url": event_path(event), "data-event-id": event.id %>
       <span class="zooming">&#x231b;</span>
