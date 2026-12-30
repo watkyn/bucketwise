@@ -6,7 +6,7 @@ Originally written by Jamis Buck — see `LICENSE` (public domain).
 
 ## Requirements
 
-- Ruby 3.4.8 (see `.ruby-version`)
+- Ruby 3.4.13 (see `.ruby-version`)
 - Rails 8.0
 - SQLite 3
 

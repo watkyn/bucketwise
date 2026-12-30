@@ -85,7 +85,7 @@ Utilities: `bin/rails data:subscription:dump ID=<id>` / `data:subscription:load 
 
 ## Stack
 
-Ruby 3.4.8 · Rails 8.0 · SQLite 3 (`storage/*.sqlite3`) · Hotwire (Turbo + Stimulus via importmap) ·
+Ruby 3.4.13 · Rails 8.0 · SQLite 3 (`storage/*.sqlite3`) · Hotwire (Turbo + Stimulus via importmap) ·
 Tailwind CSS · propshaft · Puma. No HAML, no XML API, no RJS.
 
 ## Conventions
